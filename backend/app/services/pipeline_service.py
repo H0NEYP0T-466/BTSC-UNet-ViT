@@ -15,6 +15,7 @@ logger = get_logger(__name__)
 
 # Constants for no tumor classification (supports legacy and current naming)
 NO_TUMOR_CLASSES = {'notumor', 'no_tumor'}
+#TUMOR_CLASSES = {'glioma', 'meningioma', 'pituitary'}
 
 
 class PipelineService:
