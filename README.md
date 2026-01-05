@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <em>A research-grade deep learning framework for automated brain tumor detection, segmentation, and classification from MRI scans</em>
+  <em>A deep learning framework for automated brain tumor detection, segmentation, and classification from MRI scans</em>
 </p>
 
 <p align="center">
