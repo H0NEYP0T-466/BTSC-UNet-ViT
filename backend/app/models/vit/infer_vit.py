@@ -93,7 +93,7 @@ class ViTInference:
         Preprocess image for ViT input.
         
         Args:
-            image: Input image (grayscale or RGB)
+            image: Input image (grayscale, RGB, or RGBA)
             
         Returns:
             Preprocessed tensor (1, 3, H, W)
@@ -103,6 +103,8 @@ class ViTInference:
             image = cv2.cvtColor(image, cv2.COLOR_GRAY2RGB)
         elif image.shape[2] == 1:
             image = cv2.cvtColor(image, cv2.COLOR_GRAY2RGB)
+        elif image.shape[2] == 4:
+            image = cv2.cvtColor(image, cv2.COLOR_RGBA2RGB)
         
         # Apply transforms
         tensor = self.transform(image).unsqueeze(0)
