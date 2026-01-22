@@ -255,7 +255,7 @@ Epoch 100 [Val]  : 100% 39/39 [00:06<00:00,  5.88it/s, loss=0.0390, dice=0.9352,
 ================================================================================
 
 📊 Final Results:
-   Best Dice Score: 0.8421
+   Best Dice Score: 0.9414
    Best model saved to: /content/checkpoints/unet_tumor_best.pth
    Last model saved to: /content/checkpoints/unet_tumor_last.pth
 
