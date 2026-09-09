@@ -59,7 +59,7 @@ class ViTInference:
     
     def _load_model(self) -> torch.nn.Module:
         """Load ViT model from checkpoint."""
-        model = get_vit_model()
+        model = get_vit_model(pretrained=False)
         model = model.to(self.device)
         
         # Load checkpoint if exists
