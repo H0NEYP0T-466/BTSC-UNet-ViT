@@ -86,14 +86,14 @@
 
 Brain tumor diagnosis is a critical task in medical imaging that requires accurate detection, precise segmentation, and reliable classification. **BTSC-UNet-ViT** presents an end-to-end deep learning pipeline that combines the strengths of Vision Transformer (ViT) for robust classification and UNet for precise pixel-level segmentation. Our system processes MRI scans through a sophisticated preprocessing pipeline, first classifies tumors into four categories (no tumor, glioma, meningioma, and pituitary tumor), and then conditionally performs segmentation only when a tumor is detected.
 
-The framework has been trained on **90,000+ brain MRI images** with extensive data augmentation, achieving state-of-the-art performance in both segmentation and classification tasks. The system is deployed as a full-stack web application with a FastAPI backend and React frontend, providing real-time inference and visualization capabilities.
+The framework has been trained on **37,871 deduplicated brain MRI images** (curated from ~90,000 raw scans, with runtime augmentation yielding ~90,000 effective samples per epoch), achieving state-of-the-art performance in both segmentation and classification tasks. The system is deployed as a full-stack web application with a FastAPI backend and React frontend, providing real-time inference and visualization capabilities.
 
 ---
 
 ## Key Highlights
 
 - 🎯 **Intelligent Pipeline**: ViT classification first, conditional segmentation only when tumor detected
-- 📊 **Large-scale Training**: Trained on 90,000+ images across 4 tumor classes
+- 📊 **Large-scale Training**: Trained on 37,871 deduplicated images (~90,000 raw) across 4 tumor classes
 - 🔬 **Medical-grade Preprocessing**: Advanced edge-preserving denoising and contrast enhancement
 - 🏗️ **Hybrid Architecture**: ViT for classification + UNet for conditional segmentation
 - 🚀 **Production-ready**: Full-stack web application with RESTful API
@@ -107,7 +107,7 @@ The framework has been trained on **90,000+ brain MRI images** with extensive da
 
 ### Dataset Composition
 
-Our model is trained on a comprehensive dataset of **90,000+ brain MRI images** distributed across four classes:
+Our model is trained on a deduplicated dataset of **37,871 brain MRI images** (curated from ~90,000 raw scans) distributed across four classes:
 
 | Class | Description | Training Strategy |
 |-------|-------------|-------------------|
@@ -129,7 +129,7 @@ To improve model robustness and generalization, we employ comprehensive data aug
 
 **UNet Segmentation Training:**
 - BraTS dataset with paired images and ground-truth masks
-- Binary Cross-Entropy loss with Logits
+- 0.5 Dice + 0.5 Binary Cross-Entropy (BCE) loss
 - Adam optimizer with learning rate scheduling
 
 ### Training Configuration
@@ -148,7 +148,7 @@ To improve model robustness and generalization, we employ comprehensive data aug
 - **Architecture**: 5-level encoder-decoder with skip connections
 - **Input**: 1-channel grayscale (256×256 or adaptive)
 - **Output**: Binary tumor mask
-- **Loss**: Binary Cross-Entropy
+- **Loss**: 0.5 Dice + 0.5 Binary Cross-Entropy (BCE)
 - **Dataset**: BraTS + custom annotations
 
 ---
@@ -292,7 +292,7 @@ Our preprocessing pipeline is specifically designed for brain MRI images:
 - **Output**: Sigmoid activation for binary tumor mask
 
 **Training Strategy:**
-- Loss: Binary Cross-Entropy with Logits
+- Loss: 0.5 Dice + 0.5 Binary Cross-Entropy (BCE)
 - Optimizer: Adam with learning rate decay
 - Data: BraTS dataset with expert-annotated masks
 - Augmentation: Rotation, flipping, elastic deformation
