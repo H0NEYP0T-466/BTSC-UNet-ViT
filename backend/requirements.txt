@@ -21,3 +21,5 @@ h5py==3.11.0
 nibabel==5.3.2
 SimpleITK==2.3.1
 PyYAML==6.0.2
+segmentation-models-pytorch==0.6.0
+

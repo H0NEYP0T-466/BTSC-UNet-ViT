@@ -1,0 +1,18 @@
+{
+  "input_image": "dataset/giloma/brain_glioma_0035.jpg",
+  "predicted_class": "glioma",
+  "confidence": 0.9999994039535522,
+  "probabilities": {
+    "notumor": 0.0,
+    "glioma": 1.0,
+    "meningioma": 0.0,
+    "pituitary": 0.0
+  },
+  "outputs": [
+    "mask",
+    "overlay",
+    "segmented",
+    "heatmap",
+    "probability_map"
+  ]
+}

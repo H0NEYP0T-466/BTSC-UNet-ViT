@@ -48,13 +48,43 @@ class ClassifyResponse(BaseModel):
         populate_by_name = True
 
 
+class ModelInfo(BaseModel):
+    """One deployable model as advertised to the UI."""
+    key: str
+    kind: str
+    label: str
+    short: str
+    description: str
+    params: Optional[int] = None
+    input_size: int
+    checkpoint_present: bool
+    loaded: bool
+
+
+class ModelDefaults(BaseModel):
+    """Server-side defaults, so the UI can pre-select the right options."""
+    classifier: str
+    segmenter: str
+    skip_preprocessing: bool
+
+
+class ModelsResponse(BaseModel):
+    """Catalogue of deployable models."""
+    classifiers: List[ModelInfo]
+    segmenters: List[ModelInfo]
+    defaults: ModelDefaults
+
+
 class InferenceResponse(BaseModel):
     """Response for full inference pipeline."""
     image_id: str
     original_url: str
     preprocessing: Dict[str, str]
     tumor_segmentation: Optional[Dict[str, str]] = None
+    segmentation_stats: Optional[Dict[str, float]] = None
     classification: Dict[str, Any]
+    models: Optional[Dict[str, Any]] = None
+    stage_durations: Optional[Dict[str, float]] = None
     duration_seconds: float
     log_context: Dict[str, Any]
 
@@ -64,3 +94,5 @@ class HealthResponse(BaseModel):
     status: str
     version: str
     models_loaded: Dict[str, bool]
+    models_available: Optional[Dict[str, bool]] = None
+    defaults: Optional[Dict[str, Any]] = None

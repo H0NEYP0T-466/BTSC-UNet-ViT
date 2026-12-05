@@ -8,7 +8,8 @@ import type {
   PreprocessResponse,
   SegmentResponse,
   ClassifyResponse,
-  HealthResponse
+  HealthResponse,
+  ModelsResponse
 } from './types';
 
 const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080';
@@ -85,19 +86,40 @@ class ApiClient {
   }
 
   /**
-   * Run full inference pipeline.
+   * Fetch the catalogue of deployable models and the server defaults.
    */
-  async runInference(file: File, skipPreprocessing: boolean = false): Promise<InferenceResponse> {
-    console.log('[API] Starting full inference pipeline, skipPreprocessing:', skipPreprocessing);
+  async getModels(): Promise<ModelsResponse> {
+    const response = await this.client.get<ModelsResponse>('/api/models');
+    return response.data;
+  }
+
+  /**
+   * Run full inference pipeline.
+   *
+   * The backend defaults are EffNetV2-B2 (classification) + U-Net++ (segmentation)
+   * with preprocessing off; anything omitted here falls back to those.
+   */
+  async runInference(
+    file: File,
+    options: { skipPreprocessing?: boolean; classifier?: string; segmenter?: string } = {}
+  ): Promise<InferenceResponse> {
+    const { skipPreprocessing, classifier, segmenter } = options;
+    console.log('[API] Starting full inference pipeline:', { skipPreprocessing, classifier, segmenter });
+
     const formData = new FormData();
     formData.append('file', file);
-    
-    // Add skip_preprocessing as a query parameter
+
     const params = new URLSearchParams();
-    if (skipPreprocessing) {
-      params.append('skip_preprocessing', 'true');
+    if (skipPreprocessing !== undefined) {
+      params.append('skip_preprocessing', String(skipPreprocessing));
     }
-    
+    if (classifier) {
+      params.append('classifier', classifier);
+    }
+    if (segmenter) {
+      params.append('segmenter', segmenter);
+    }
+
     const url = `/api/inference${params.toString() ? '?' + params.toString() : ''}`;
     const response = await this.client.post<InferenceResponse>(url, formData);
     console.log('[API] Inference completed:', response.data);

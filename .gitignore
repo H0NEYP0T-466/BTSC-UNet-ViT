@@ -54,4 +54,14 @@ resources
 
 # Environment
 .env
-.env.localResearchPaper/
+.env.local
+ResearchPaper/
+
+# Model checkpoints and training outputs — never push models
+backend/resources/
+BTSC_*_All_Outputs/
+Unet++/
+*.pth
+*.safetensors
+
+figures/**/_determinism_tmp/

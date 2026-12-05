@@ -3,11 +3,12 @@ Segmentation router.
 """
 import time
 import numpy as np
-from fastapi import APIRouter, UploadFile, File, HTTPException
+from typing import Optional
+from fastapi import APIRouter, UploadFile, File, HTTPException, Query
 from app.schemas.responses import SegmentResponse, LogContext
 from app.utils.preprocessing import preprocess_pipeline
 from app.utils.imaging import bytes_to_numpy
-from app.models.unet_tumor.infer_unet_tumor import get_unet_tumor_inference
+from app.models import registry
 from app.services.storage_service import get_storage_service
 from app.config import settings
 from app.utils.logger import get_logger
@@ -18,15 +19,27 @@ router = APIRouter(prefix="/segment", tags=["segmentation"])
 
 
 @router.post("", response_model=SegmentResponse)
-async def segment_image(file: UploadFile = File(...)):
+async def segment_image(
+    file: UploadFile = File(...),
+    model: Optional[str] = Query(
+        default=None,
+        description=f"Segmenter key ({', '.join(sorted(registry.SEGMENTERS))}). "
+                    f"Default: {settings.DEFAULT_SEGMENTER}"
+    ),
+):
     """
-    Segment brain tumor in uploaded image using UNet.
-    
+    Segment the brain tumor in the uploaded image.
+
     Returns segmentation mask, overlay, and cropped tumor region.
     """
     start_time = time.time()
-    
-    logger.info(f"Received segmentation request: filename={file.filename}", extra={
+
+    try:
+        segmenter_key = registry.resolve_segmenter(model)
+    except registry.UnknownModelError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    logger.info(f"Received segmentation request: filename={file.filename}, segmenter={segmenter_key}", extra={
         'image_id': None,
         'path': file.filename,
         'stage': 'segment_request'
@@ -57,10 +70,9 @@ async def segment_image(file: UploadFile = File(...)):
             'stage': 'segment'
         })
         
-        # Segment using UNet Tumor model
-        unet = get_unet_tumor_inference()
-        
-        segmentation = unet.segment_image(normalized, image_id=image_id)
+        # Segment (model is loaded lazily on first use)
+        segmenter = registry.get_segmenter(segmenter_key)
+        segmentation = segmenter.segment_image(normalized, image_id=image_id)
         
         # Calculate mask statistics
         mask_area_pct = (np.sum(segmentation['mask'] > 0) / segmentation['mask'].size) * 100

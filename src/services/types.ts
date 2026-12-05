@@ -38,6 +38,30 @@ export interface ClassifyResponse {
   log_context: LogContext;
 }
 
+export interface ModelInfo {
+  key: string;
+  kind: 'classifier' | 'segmenter';
+  label: string;
+  short: string;
+  description: string;
+  params: number | null;
+  input_size: number;
+  checkpoint_present: boolean;
+  loaded: boolean;
+}
+
+export interface ModelDefaults {
+  classifier: string;
+  segmenter: string;
+  skip_preprocessing: boolean;
+}
+
+export interface ModelsResponse {
+  classifiers: ModelInfo[];
+  segmenters: ModelInfo[];
+  defaults: ModelDefaults;
+}
+
 export interface InferenceResponse {
   image_id: string;
   original_url: string;
@@ -48,6 +72,21 @@ export interface InferenceResponse {
     contrast?: string;
     sharpened?: string;
     normalized?: string;
+  };
+  models?: {
+    classifier: string;
+    classifier_name: string;
+    segmenter: string | null;
+    segmenter_name: string | null;
+    preprocessing_applied: boolean;
+  };
+  segmentation_stats?: {
+    mask_area_pct: number;
+  };
+  stage_durations?: {
+    preprocessing: number;
+    classification: number;
+    segmentation: number;
   };
   tumor_segmentation?: {
     mask: string;
@@ -69,8 +108,7 @@ export interface InferenceResponse {
 export interface HealthResponse {
   status: string;
   version: string;
-  models_loaded: {
-    unet_tumor: boolean;
-    vit: boolean;
-  };
+  models_loaded: Record<string, boolean>;
+  models_available?: Record<string, boolean>;
+  defaults?: ModelDefaults;
 }

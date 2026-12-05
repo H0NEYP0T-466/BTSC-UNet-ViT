@@ -1,13 +1,15 @@
 """
 Main FastAPI application for BTSC-UNet-ViT.
 """
-from fastapi import FastAPI, UploadFile, File, HTTPException
+from typing import Optional
+from fastapi import FastAPI, UploadFile, File, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from app.config import settings
 from app.logging_config import setup_logging
+from app.models import registry
 from app.routers import health, preprocessing, segmentation, classification
-from app.schemas.responses import InferenceResponse
+from app.schemas.responses import InferenceResponse, ModelsResponse
 from app.services.pipeline_service import get_pipeline_service
 from app.utils.imaging import bytes_to_numpy
 from app.utils.logger import get_logger
@@ -63,36 +65,59 @@ async def root():
 @app.post(f"{settings.API_PREFIX}/inference", response_model=InferenceResponse)
 async def run_inference(
     file: UploadFile = File(...),
-    skip_preprocessing: bool = False
+    skip_preprocessing: Optional[bool] = Query(
+        default=None,
+        description="Skip the six-stage enhancement. Defaults to the server setting (off)."
+    ),
+    classifier: Optional[str] = Query(
+        default=None,
+        description=f"Classifier key. One of: {', '.join(sorted(registry.CLASSIFIERS))}. "
+                    f"Default: {settings.DEFAULT_CLASSIFIER}"
+    ),
+    segmenter: Optional[str] = Query(
+        default=None,
+        description=f"Segmenter key. One of: {', '.join(sorted(registry.SEGMENTERS))}. "
+                    f"Default: {settings.DEFAULT_SEGMENTER}"
+    ),
 ):
     """
-    Run full inference pipeline: preprocessing -> tumor segmentation -> classification.
-    
-    This is the main endpoint that orchestrates all stages.
-    
-    Args:
-        file: Uploaded image file
-        skip_preprocessing: If True, skip preprocessing and pass image directly to ViT
+    Run the full pipeline: (optional) preprocessing -> classification -> conditional segmentation.
+
+    Models are chosen per request and loaded lazily on first use.
     """
     start_time = time.time()
-    
+
+    # Validate the requested models up front so a typo fails fast with the valid list.
+    try:
+        classifier_key = registry.resolve_classifier(classifier)
+        segmenter_key = registry.resolve_segmenter(segmenter)
+    except registry.UnknownModelError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
     logger.info(
-        f"Received full inference request: filename={file.filename}, skip_preprocessing={skip_preprocessing}",
+        f"Received full inference request: filename={file.filename}, "
+        f"classifier={classifier_key}, segmenter={segmenter_key}, "
+        f"skip_preprocessing={skip_preprocessing}",
         extra={
             'image_id': None,
             'path': file.filename,
             'stage': 'inference_request'
         }
     )
-    
+
     try:
         # Read image bytes
         contents = await file.read()
         image = bytes_to_numpy(contents)
-        
+
         # Run pipeline
         pipeline = get_pipeline_service()
-        result = pipeline.run_inference(image, skip_preprocessing=skip_preprocessing)
+        result = pipeline.run_inference(
+            image,
+            skip_preprocessing=skip_preprocessing,
+            classifier=classifier_key,
+            segmenter=segmenter_key,
+        )
         
         duration = time.time() - start_time
         
@@ -116,6 +141,12 @@ async def run_inference(
         raise HTTPException(status_code=500, detail=f"Inference failed: {str(e)}")
 
 
+@app.get(f"{settings.API_PREFIX}/models", response_model=ModelsResponse)
+async def list_models():
+    """List every deployable model, whether it is warm, and the server defaults."""
+    return registry.describe()
+
+
 @app.on_event("startup")
 async def startup_event():
     """Startup event handler."""
@@ -130,53 +161,28 @@ async def startup_event():
         'stage': 'startup'
     })
     
-    # Check UNet model
-    unet_checkpoint = settings.CHECKPOINTS_UNET_TUMOR
-    if unet_checkpoint.exists():
-        logger.info("Loading UNet model...", extra={
-            'image_id': None,
-            'path': str(unet_checkpoint),
-            'stage': 'startup'
-        })
-        logger.info("UNet model loaded successfully", extra={
-            'image_id': None,
-            'path': str(unet_checkpoint),
-            'stage': 'startup'
-        })
-    else:
-        logger.warning(
-            f"UNet model not found at {unet_checkpoint}. "
-            f"Train the model first using: python -m app.models.unet_tumor.train_unet_tumor",
-            extra={
-                'image_id': None,
-                'path': str(unet_checkpoint),
-                'stage': 'startup'
-            }
-        )
-    
-    # Check ViT model
-    vit_checkpoint = settings.CHECKPOINTS_VIT / settings.VIT_CHECKPOINT_NAME
-    if vit_checkpoint.exists():
-        logger.info("Loading ViT model...", extra={
-            'image_id': None,
-            'path': str(vit_checkpoint),
-            'stage': 'startup'
-        })
-        logger.info("ViT model loaded successfully", extra={
-            'image_id': None,
-            'path': str(vit_checkpoint),
-            'stage': 'startup'
-        })
-    else:
-        logger.warning(
-            f"ViT model not found at {vit_checkpoint}. "
-            f"Train the model first using: python -m app.models.vit.train_vit",
-            extra={
-                'image_id': None,
-                'path': str(vit_checkpoint),
-                'stage': 'startup'
-            }
-        )
+    # Models are lazy: report what is deployable, do not load anything here.
+    catalogue = registry.describe()
+    for kind in ("classifiers", "segmenters"):
+        for row in catalogue[kind]:
+            if row["checkpoint_present"]:
+                logger.info(
+                    f"{kind[:-1].capitalize()} available: {row['key']} ({row['label']})",
+                    extra={'image_id': None, 'path': None, 'stage': 'startup'}
+                )
+            else:
+                logger.warning(
+                    f"{kind[:-1].capitalize()} '{row['key']}' has no checkpoint at "
+                    f"{registry._ALL[row['key']]['checkpoint']} — it will fail if requested",
+                    extra={'image_id': None, 'path': None, 'stage': 'startup'}
+                )
+
+    logger.info(
+        f"Defaults: classifier={settings.DEFAULT_CLASSIFIER}, "
+        f"segmenter={settings.DEFAULT_SEGMENTER}, "
+        f"skip_preprocessing={settings.DEFAULT_SKIP_PREPROCESSING}",
+        extra={'image_id': None, 'path': None, 'stage': 'startup'}
+    )
 
 
 @app.on_event("shutdown")

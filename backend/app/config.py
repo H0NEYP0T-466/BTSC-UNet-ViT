@@ -50,8 +50,20 @@ class Settings(BaseSettings):
     # Model checkpoint directories
     CHECKPOINTS_VIT: Path = CHECKPOINTS_DIR / "vit"
     CHECKPOINTS_UNET_TUMOR: Path = CHECKPOINTS_DIR / "unet_tumor"
+    CHECKPOINTS_EFFNETV2B2: Path = CHECKPOINTS_DIR / "effnetv2b2"
+    CHECKPOINTS_UNETPP: Path = CHECKPOINTS_DIR / "unetpp"
     VIT_CHECKPOINT_NAME: str = "vit_best.pth"
     UNET_TUMOR_CHECKPOINT_NAME: str = "unet_tumor_best.pth"
+    EFFNETV2B2_CHECKPOINT_NAME: str = "effnetv2b2_best.pth"
+    UNETPP_CHECKPOINT_NAME: str = "effnetv2s_unetpp_best.zip"
+
+    # Deployable model selection (keys resolved by app.models.registry)
+    DEFAULT_CLASSIFIER: str = "effnetv2b2"
+    DEFAULT_SEGMENTER: str = "unetpp"
+    # Preprocessing is OFF by default: the classifiers were trained on source
+    # scans, and running the six-stage enhancement on them costs accuracy
+    # (measured: -4.14 pp ViT, -10.00 pp EffNetV2-B2 on the same test split).
+    DEFAULT_SKIP_PREPROCESSING: bool = True
 
     # UNet Tumor settings (PNG images - RGB)
     UNET_TUMOR_IN_CHANNELS: int = 3  # RGB images
@@ -59,6 +71,15 @@ class Settings(BaseSettings):
     UNET_TUMOR_CHANNELS: tuple = (32, 64, 128, 256, 512)
     UNET_TUMOR_DROPOUT: float = 0.2  # Dropout to prevent overfitting
     UNET_TUMOR_DATASET_ROOT: Path = BASE_DIR / "dataset" / "UNet_Tumor_Dataset"
+
+    # EfficientNetV2-B2 classifier
+    EFFNETV2B2_MODEL_NAME: str = "tf_efficientnetv2_b2"
+    EFFNETV2B2_NUM_CLASSES: int = 4
+    EFFNETV2B2_IMAGE_SIZE: int = 224
+
+    # EfficientNetV2-S U-Net++ segmenter
+    UNETPP_ENCODER_NAME: str = "tu-tf_efficientnetv2_s.in21k_ft_in1k"
+    UNETPP_IMAGE_SIZE: int = 256
 
     # Vision Transformers
     VIT_MODEL_NAME: str = "vit_base_patch16_224"
@@ -98,5 +119,7 @@ settings = Settings()
 settings.RESOURCES_DIR.mkdir(parents=True, exist_ok=True)
 settings.CHECKPOINTS_VIT.mkdir(parents=True, exist_ok=True)
 settings.CHECKPOINTS_UNET_TUMOR.mkdir(parents=True, exist_ok=True)
+settings.CHECKPOINTS_EFFNETV2B2.mkdir(parents=True, exist_ok=True)
+settings.CHECKPOINTS_UNETPP.mkdir(parents=True, exist_ok=True)
 settings.UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
 settings.ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)

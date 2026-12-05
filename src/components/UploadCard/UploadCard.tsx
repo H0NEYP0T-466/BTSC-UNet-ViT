@@ -9,7 +9,9 @@ interface UploadCardProps {
 
 export function UploadCard({ onUpload, isLoading }: UploadCardProps) {
   const [isDragging, setIsDragging] = useState(false);
-  const [skipPreprocessing, setSkipPreprocessing] = useState(false);
+  // Preprocessing is OFF by default: the classifiers were trained on source
+  // scans, and the six-stage enhancement measurably reduces accuracy on them.
+  const [skipPreprocessing, setSkipPreprocessing] = useState(true);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleDragEnter = (e: DragEvent<HTMLDivElement>) => {
@@ -73,13 +75,13 @@ export function UploadCard({ onUpload, isLoading }: UploadCardProps) {
             disabled={isLoading}
           />
           <span className="toggle-label">
-            Skip preprocessing (direct to ViT)
+            Skip preprocessing (direct to classifier)
           </span>
         </label>
         <p className="toggle-hint">
-          {skipPreprocessing 
-            ? "⚡ Fast mode: Image goes directly to classification" 
-            : "🔧 Full pipeline: Includes denoising, contrast enhancement, and sharpening"}
+          {skipPreprocessing
+            ? "⚡ Default: the raw scan goes straight to the classifier — this is the domain the models were trained on"
+            : "🔧 Full pipeline: denoising, contrast enhancement and sharpening (default off — it reduces accuracy on these checkpoints)"}
         </p>
       </div>
       
