@@ -51,6 +51,8 @@ SPEC vs CODE DISCREPANCIES (the code wins; figure uses code values)
   - The repo's infer_unet_tumor.py calls matplotlib.cm.get_cmap, removed in matplotlib 3.9; this script shims it to matplotlib.colormaps[name] before importing the repo code (repo files untouched).
   - Old AI-figure typos are not reproduced: 256x258 -> 256x256, 'lumor' -> tumor, garbled paths dropped (SHOW_PATHS=False).
   - Wording: 'Encoder-Decoder with Skip Connections' is rendered as two stacked lines ('Encoder-Decoder' / 'Skip Connections') - the word 'with' is dropped so the line fits the 6.5 pt minimum at print width; all architecture elements are preserved. '(where tumor detected)' is shortened to '(tumor detected)' for the same reason.
+  - Preprocessing block carries the badge 'optional · default OFF' (skip_preprocessing defaults True in config.py); the six stages stay detailed because the UI exposes each one when the stage is enabled.
+  - Classification and Segmentation blocks carry model-selector lines: the figure depicts the benchmark path (ViT-B/16 classifier, U-Net segmenter); EffNetV2-B2 and U-Net++ are the selectable defaults in the deployment (backend/app/models/registry.py).
 
 DETERMINISM (same inputs -> same output file)
 ------------------------------------------------------------------------

@@ -152,7 +152,7 @@ STEPS = [
     ["Sharpening"],
     ["Normalization"],
 ]
-VIT_TF = (["Input Transforms"], ["Convert to RGB", "Resize 224×224", "Normalize"])
+VIT_TF = (["Input Transforms"], ["RGB · 224×224", "ImageNet norm"])
 VIT_INF = (["ViT Inference"],
            ["Patch Embedding", "(16×16)", "12-Layer", "Transformer Encoder",
             "Multi-Head Attention", "MLP · LayerNorm"])
@@ -229,6 +229,13 @@ DISCREPANCIES = [
     "so the line fits the 6.5 pt minimum at print width; all architecture "
     "elements are preserved. '(where tumor detected)' is shortened to "
     "'(tumor detected)' for the same reason.",
+    "Preprocessing block carries the badge 'optional · default OFF' "
+    "(skip_preprocessing defaults True in config.py); the six stages stay "
+    "detailed because the UI exposes each one when the stage is enabled.",
+    "Classification and Segmentation blocks carry model-selector lines: the "
+    "figure depicts the benchmark path (ViT-B/16 classifier, U-Net segmenter); "
+    "EffNetV2-B2 and U-Net++ are the selectable defaults in the deployment "
+    "(backend/app/models/registry.py).",
 ]
 
 
@@ -338,7 +345,11 @@ def build_figure(variant_b, thumbs, class_thumbs):
     # ---------------- preprocessing block ----------------
     rbox(X_PRE0, PRE_Y0, X_PRE1, PRE_Y1, PALETTE["preproc_fill"],
          PALETTE["preproc_edge"], 1.2)
-    block_title((X_PRE0 + X_PRE1) / 2, PRE_Y1, ["Preprocessing", "Block"])
+    block_title((X_PRE0 + X_PRE1) / 2, PRE_Y1, ["Preprocessing"])
+    fit_text((X_PRE0 + X_PRE1) / 2, PRE_Y1 - 0.37,
+             ["optional · default OFF"], "preproc-optional",
+             parent=(X_PRE0 + 0.04, PRE_Y1 - 0.47, X_PRE1 - 0.04, PRE_Y1 - 0.22),
+             target=SMALL_PT, style="italic")
     if SHOW_PATHS:
         fit_text((X_PRE0 + X_PRE1) / 2, PRE_Y1 - 0.50, [PATHS["pre"]],
                  "paths-pre", target=SMALL_PT)
@@ -365,22 +376,30 @@ def build_figure(variant_b, thumbs, class_thumbs):
 
     # ---------------- ViT block ----------------
     rbox(X_VIT0, VIT_Y0, X_VIT1, VIT_Y1, PALETTE["vit_fill"], PALETTE["vit_edge"], 1.2)
-    block_title((X_VIT0 + X_VIT1) / 2, VIT_Y1, ["ViT Classification"])
+    block_title((X_VIT0 + X_VIT1) / 2, VIT_Y1, ["Classification"])
+    fit_text((X_VIT0 + X_VIT1) / 2, VIT_Y1 - 0.31, ["ViT-B/16 (shown)"],
+             "cls-selector-shown",
+             parent=(X_VIT0 + 0.03, VIT_Y1 - 0.56, X_VIT1 - 0.03, VIT_Y1 - 0.21),
+             target=SMALL_PT)
+    fit_text((X_VIT0 + X_VIT1) / 2, VIT_Y1 - 0.46, ["EffNetV2-B2 (default)"],
+             "cls-selector-default",
+             parent=(X_VIT0 + 0.03, VIT_Y1 - 0.56, X_VIT1 - 0.03, VIT_Y1 - 0.21),
+             target=SMALL_PT)
     if SHOW_PATHS:
         fit_text((X_VIT0 + X_VIT1) / 2, VIT_Y1 - 0.34, [PATHS["vit"]],
                  "paths-vit", target=SMALL_PT)
     ix0, ix1 = X_VIT0 + 0.06, X_VIT1 - 0.06
     cx = (X_VIT0 + X_VIT1) / 2
-    b1_top = VIT_Y1 - 0.50
-    b1_h = 0.58
+    b1_top = VIT_Y1 - 0.54
+    b1_h = 0.54
     inner_box(ix0, b1_top - b1_h, ix1, b1_top, VIT_TF[0], VIT_TF[1], "vit-tf",
               PALETTE["vit_inner_fill"], PALETTE["vit_inner_edge"])
-    arrow((cx, b1_top - b1_h), (cx, b1_top - b1_h - 0.20), "vit-tf->inf",
+    arrow((cx, b1_top - b1_h), (cx, b1_top - b1_h - 0.16), "vit-tf->inf",
           PALETTE["vit_inner_edge"], PALETTE["vit_inner_edge"], lw=0.8, scale=6,
-          target=("edge_y", b1_top - b1_h - 0.20, ix0, ix1))
-    fit_text(cx - 0.06, b1_top - b1_h - 0.10, ["224×224×3"],
+          target=("edge_y", b1_top - b1_h - 0.16, ix0, ix1))
+    fit_text(cx - 0.06, b1_top - b1_h - 0.08, ["224×224×3"],
              "dim-vit", target=SMALL_PT, ha="right")
-    b2_top = b1_top - b1_h - 0.20
+    b2_top = b1_top - b1_h - 0.16
     b2_h = 0.92
     inner_box(ix0, b2_top - b2_h, ix1, b2_top, VIT_INF[0], VIT_INF[1], "vit-inf",
               PALETTE["vit_inner_fill"], PALETTE["vit_inner_edge"])
@@ -430,22 +449,30 @@ def build_figure(variant_b, thumbs, class_thumbs):
     # ---------------- UNet block ----------------
     rbox(X_UNET0, UNET_Y0, X_UNET1, UNET_Y1, PALETTE["unet_fill"],
          PALETTE["unet_edge"], 1.2)
-    block_title((X_UNET0 + X_UNET1) / 2, UNET_Y1, ["UNet Tumor", "Segmentation"])
+    block_title((X_UNET0 + X_UNET1) / 2, UNET_Y1, ["Segmentation"])
+    fit_text((X_UNET0 + X_UNET1) / 2, UNET_Y1 - 0.31, ["U-Net (shown)"],
+             "seg-selector-shown",
+             parent=(X_UNET0 + 0.03, UNET_Y1 - 0.56, X_UNET1 - 0.03, UNET_Y1 - 0.21),
+             target=SMALL_PT)
+    fit_text((X_UNET0 + X_UNET1) / 2, UNET_Y1 - 0.46, ["U-Net++ (default)"],
+             "seg-selector-default",
+             parent=(X_UNET0 + 0.03, UNET_Y1 - 0.56, X_UNET1 - 0.03, UNET_Y1 - 0.21),
+             target=SMALL_PT)
     if SHOW_PATHS:
         fit_text((X_UNET0 + X_UNET1) / 2, UNET_Y1 - 0.50, [PATHS["unet"]],
                  "paths-unet", target=SMALL_PT)
     ux0, ux1 = X_UNET0 + 0.06, X_UNET1 - 0.06
     ucx = (X_UNET0 + X_UNET1) / 2
-    u1_top = UNET_Y1 - 0.50
-    u1_h = 0.58
+    u1_top = UNET_Y1 - 0.54
+    u1_h = 0.54
     inner_box(ux0, u1_top - u1_h, ux1, u1_top, UNET_TF[0], UNET_TF[1], "unet-tf",
               PALETTE["unet_inner_fill"], PALETTE["unet_inner_edge"])
-    arrow((ucx, u1_top - u1_h), (ucx, u1_top - u1_h - 0.20), "unet-tf->inf",
+    arrow((ucx, u1_top - u1_h), (ucx, u1_top - u1_h - 0.16), "unet-tf->inf",
           PALETTE["unet_inner_edge"], PALETTE["unet_inner_edge"], lw=0.8, scale=6,
-          target=("edge_y", u1_top - u1_h - 0.20, ux0, ux1))
-    fit_text(ucx - 0.06, u1_top - u1_h - 0.10, ["256×256×3"],
+          target=("edge_y", u1_top - u1_h - 0.16, ux0, ux1))
+    fit_text(ucx - 0.06, u1_top - u1_h - 0.08, ["256×256×3"],
              "dim-unet", target=SMALL_PT, ha="right")
-    u2_top = u1_top - u1_h - 0.20
+    u2_top = u1_top - u1_h - 0.16
     u2_h = 1.04
     inner_box(ux0, u2_top - u2_h, ux1, u2_top, UNET_INF[0], UNET_INF[1], "unet-inf",
               PALETTE["unet_inner_fill"], PALETTE["unet_inner_edge"])
