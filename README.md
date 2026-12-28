@@ -1,4 +1,4 @@
-<h1 align="center">BTSC-UNet-ViT</h1>
+<h1 align="center"><img src="docs/assets/banner.svg" width="100%" alt="BTSC-UNet-ViT — Brain MRI classification and conditional tumor segmentation"></h1>
 
 <p align="center">
   <strong>Multi-Model Brain Tumor Classification &amp; Segmentation — ViT · EfficientNetV2-B2 · U-Net · U-Net++</strong>
